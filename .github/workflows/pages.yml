@@ -6,7 +6,7 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -20,6 +20,15 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Keep the hourly schedule alive
+        # GitHub disables scheduled workflows after 60 days without a commit; an empty commit every 50 days prevents it
+        if: github.event_name == 'schedule'
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$age" -gt $((50*86400)) ]; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --allow-empty -m "Keep the hourly refresh alive" && git push
+          fi
       - run: python3 dashboard.py
         env:
           GH_TOKEN: ${{ github.token }}
