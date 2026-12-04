@@ -72,6 +72,22 @@ h1{font:500 38px/1.1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:0}
 .jump{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
 .jump a{color:var(--ink-3);text-decoration:none;font-size:13px;padding:5px 9px;border-radius:8px;transition:all .15s}
 .jump a:hover{background:var(--sunk);color:var(--ink)}
+.repos{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.rchip{all:unset;cursor:pointer;font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--line-2);
+ color:var(--ink);background:var(--surface);transition:all .15s;user-select:none}
+.rchip:hover{border-color:var(--ink-3)}.rchip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rchip.off{color:var(--ink-3);background:transparent;border-color:var(--line);border-style:dashed}
+.grp{border-top:1px solid var(--line)}.grp:first-of-type{border-top:0}
+.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 0;font-weight:500;
+ font-size:13px;color:var(--ink-2)}
+.grp>summary::-webkit-details-marker{display:none}.grp>summary:hover{color:var(--ink)}
+.chev{width:7px;height:7px;border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);transform:rotate(-45deg);
+ transition:transform .2s;flex:none;margin:0 3px 0 1px}
+details[open]>summary .chev{transform:rotate(45deg) translate(-2px,-2px)}
+.cnt{background:var(--sunk);border:1px solid var(--line);color:var(--ink-2);border-radius:999px;padding:0 8px;font-size:12px;
+ font-variant-numeric:tabular-nums}
+.grp .mlist{padding:0 0 10px}
+.repo.empty{padding-bottom:14px}.repo.empty .repo-h{margin-bottom:0}.repo .emptynote{color:var(--ink-3);font-size:13px}
 /* repo sections */
 .repo{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:16px;padding:18px 22px 10px;
  scroll-margin-top:70px}
@@ -140,18 +156,18 @@ h1{font:500 38px/1.1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:0}
 .month span{color:var(--ink-3);font-weight:400}
 .mrow{display:grid;grid-template-columns:58px 108px 76px 1fr auto;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;
  text-decoration:none;color:inherit;transition:background .15s;animation:rise .3s ease both;animation-delay:calc(min(var(--i),14)*18ms)}
-.mrow:hover{background:var(--sunk)}.mrow .tag{margin-left:0;justify-self:start}
+.mrow.norepo{grid-template-columns:58px 76px 1fr auto}.mrow:hover{background:var(--sunk)}.mrow .tag{margin-left:0;justify-self:start}
 .mdate{color:var(--ink-3);font-size:12.5px;font-variant-numeric:tabular-nums}
 .mdate.new{color:var(--accent);font-weight:500}
 .mrepo{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtitle .base{margin-left:6px;vertical-align:1px}
 #tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;
  padding:7px 10px;border-radius:8px;max-width:320px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
 #tip.on{opacity:1;transform:none}#tip b{font-weight:600}
 footer{color:var(--ink-3);font-size:12px;margin-top:28px;text-align:center}
 footer a{color:inherit}footer kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font:11px Inter,sans-serif}
 @media (max-width:900px){.wrap{padding:28px 14px 60px}.tiles{grid-template-columns:repeat(2,1fr)}.tile.chart{grid-column:1/-1}
- .jump{display:none}.search{max-width:none}.mrow{grid-template-columns:50px 1fr auto}.mrow .tag,.mrow .mrepo{display:none}
+ .search{max-width:none}.repos{margin-left:0}.mrow,.mrow.norepo{grid-template-columns:50px 1fr auto}.mrow .tag,.mrow .mrepo{display:none}
  .repo,.tl{padding:16px 14px 8px}.grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head>
@@ -163,145 +179,15 @@ footer a{color:inherit}footer kbd{border:1px solid var(--line);border-radius:4px
 <div class="bar" id="bar">
  <div class="views" id="views" role="tablist"></div>
  <div class="seg" id="types"></div>
- <label class="search"><input id="q" type="search" placeholder="Search title, #number, component" autocomplete="off"><kbd>/</kbd></label>
- <nav class="jump" id="jump"></nav>
+ <label class="search"><input id="q" type="search" placeholder="Search PRs" autocomplete="off"><kbd>/</kbd></label>
+ <div class="repos" id="repos" aria-label="Repositories shown"></div>
 </div>
 <main id="main"></main>
-<footer>Refreshed hourly from the GitHub API · keys: <kbd>1</kbd>–<kbd>4</kbd> views, <kbd>/</kbd> search ·
+<footer>Refreshed hourly from the GitHub API · keys: <kbd>1</kbd>–<kbd>4</kbd> focus, <kbd>0</kbd> all, <kbd>/</kbd> search ·
  <a href="https://github.com/Arist12/pr-dashboard">source</a></footer>
 </div>
 <div id="tip"></div>
 <script id="data" type="application/json">/*__DATA__*/null</script>
 <script>
-const D=JSON.parse(document.getElementById('data').textContent);
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NOW=new Date(D.updated),TZ='America/Los_Angeles';
-const md=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:TZ});
-const ago=iso=>{const h=(NOW-new Date(iso))/36e5;return h<1?'just now':h<48?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
-const REPO=Object.fromEntries(D.repos.map(r=>[r.full,r]));
-const CI={pass:'CI passing',fail:'CI failing',running:'CI running',gated:'CI waits for run-ci',none:'no CI'};
-const RECENT=NOW-D.merged_days*864e5;
-const VIEWS=[
- {id:'review',label:'In review',items:()=>D.open.filter(p=>!p.draft)},
- {id:'draft',label:'Draft',items:()=>D.open.filter(p=>p.draft)},
- {id:'attn',label:'Needs action',items:()=>D.open.filter(p=>p.attn)},
- {id:'merged',label:'Merged',items:()=>D.merged}];
-const KINDS=['bug','perf','feature','other'].filter(k=>D.open.some(p=>p.kind===k)||D.merged.some(p=>p.kind===k));
-let S={v:'review',t:'all',q:''};
-
-function readHash(){const p=new URLSearchParams(location.hash.slice(1));
- S={v:VIEWS.some(v=>v.id===p.get('v'))?p.get('v'):'review',t:KINDS.includes(p.get('t'))?p.get('t'):'all',q:p.get('q')||''};
- $('#q').value=S.q}
-function writeHash(push){const p=new URLSearchParams();if(S.v!=='review')p.set('v',S.v);if(S.t!=='all')p.set('t',S.t);
- if(S.q)p.set('q',S.q);const h=p.toString(),u=h?'#'+h:location.pathname+location.search;
- push?history.pushState(null,'',u):history.replaceState(null,'',u)}
-const match=p=>(S.t==='all'||p.kind===S.t)&&(!S.q||`${p.title} #${p.num} ${p.comp} ${p.repo} ${p.base}`.toLowerCase()
- .includes(S.q.toLowerCase()));
-
-function tiles(){
- const n=id=>VIEWS.find(v=>v.id===id).items().length, attn=n('attn');
- const t=(id,lbl,val,extra='')=>`<button class="tile${id==='attn'&&attn?' hot':''}" role="tab" data-v="${id}"
-  aria-selected="${S.v===id}"><span class="lbl">${lbl}</span><span class="val">${val}${extra}</span></button>`;
- const ch=D.chart,mx=Math.max(1,...ch.map(c=>c.n)),W=300,H=80,st=W/ch.length,bw=28;
- const bars=ch.map((c,i)=>{const h=c.n?Math.max(4,Math.round((H-34)*c.n/mx)):2,x=Math.round(i*st+(st-bw)/2),y=H-18;
-  return `<g class="b${i===ch.length-1?' cur':''}" data-tip="<b>${c.full}</b><br>${c.n} merged"><rect class="hit" x="${x-6}" y="0"
-   width="${bw+12}" height="${H}"/><path d="M${x},${y} v-${Math.max(0,h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${Math.max(0,h-4)} z"/>
-   <text x="${x+bw/2}" y="${H-3}">${c.label}</text></g>`}).join('');
- $('#tiles').innerHTML=t('review','In review',n('review'))+t('draft','Draft',n('draft'))+t('attn','Needs action',attn)
-  +t('merged','Merged, last 30 days',D.merged_recent,`<small>${D.merged.length} all time</small>`)
-  +`<button class="tile chart" data-v="merged" aria-label="Merged per month, open the merged timeline"><span class="lbl">Merged per month</span>
-   <svg class="mini" viewBox="0 0 ${W} ${H}">${bars}</svg></button>`;
-}
-function controls(){
- $('#views').innerHTML=VIEWS.map((v,i)=>`<button class="pill${S.v===v.id?' on':''}" data-v="${v.id}">${v.label}<span class="n">${v.items().filter(match).length}</span></button>`).join('');
- $('#types').innerHTML=['all',...KINDS].map(k=>`<button class="pill${S.t===k?' on':''}" data-t="${k}">${k==='all'?'All':
-  `<span class="d" style="background:var(--${k})"></span>${k[0].toUpperCase()+k.slice(1)}`}</button>`).join('');
-}
-function chips(p){const c=[],ch=(s,i,t)=>c.push(`<span class="chip s-${s}"><i>${i}</i>${t}</span>`);
- if(p.reply)ch('info','↩','reply due');
- if(p.review==='APPROVED')ch('ok','✓','approved');else if(p.review==='CHANGES_REQUESTED')ch('warn','!','changes requested');
- if(p.ci==='fail')ch('crit','✕','CI failing');if(p.conflict)ch('warn','!','conflicts');
- if(!p.draft&&!c.length&&p.quiet>=D.quiet_days)ch('mute','·',`quiet ${p.quiet}d`);return c.join('')}
-function card(p,i){return `<a class="pr k-${p.kind}" href="${esc(p.url)}" target="_blank" rel="noopener" style="--i:${i}">
- <div class="pr-top"><span class="num">#${p.num}</span>${p.comp?`<span class="comp">${esc(p.comp)}</span>`:''}${p.base?
- `<span class="base" title="base branch">${esc(p.base)}</span>`:''}<span class="tag k-${p.kind}"><b></b>${p.kind}</span></div>
- <div class="pr-title">${esc(p.title)}</div>
- <div class="pr-foot"><span class="chips">${chips(p)}</span><span class="date" title="opened">opened ${md(p.opened)}</span>
- <span class="ci c-${p.ci}" title="${CI[p.ci]}"></span></div>
- <div class="pr-more"><span><span class="add">+${p.add}</span> <span class="del">−${p.dele}</span></span><span>${CI[p.ci]}</span>
- <span>updated ${ago(p.updated)}</span><span>${p.who?`last reply: ${esc(p.who)}, ${ago(p.when)}`:'no review activity yet'}</span></div></a>`}
-
-function openView(){
- const items=VIEWS.find(v=>v.id===S.v).items().filter(match),empty=[];let html='',i=0;
- for(const r of D.repos){const ps=items.filter(p=>p.repo===r.full);if(!ps.length){empty.push(r.name);continue}
-  const perf=D.open.filter(p=>p.repo===r.full&&!p.draft&&p.kind==='perf').length;
-  const meter=S.v==='review'?`<span class="slots" title="perf PRs in review: ${perf} of ${D.perf_cap}">${
-   Array.from({length:D.perf_cap},(_,k)=>`<i class="${k<perf?'on':''}"></i>`).join('')}<em>perf ${perf}/${D.perf_cap}</em></span>`:'';
-  html+=`<section class="repo" id="r-${r.id}"><div class="repo-h"><h2><span class="org">${r.org} /</span> ${r.name}</h2>${meter}</div>
-   <div class="grid">${ps.map(p=>card(p,i++)).join('')}</div></section>`}
- const lbl=VIEWS.find(v=>v.id===S.v).label.toLowerCase();
- if(!html)html=`<div class="none"><b>${S.v==='attn'&&!S.q&&S.t==='all'?'Nothing needs action':'No matches'}</b>${
-  S.v==='attn'&&!S.q&&S.t==='all'?'No replies due, no failing CI, no conflicts.':'Try another filter or clear the search.'}</div>`;
- else if(empty.length)html+=`<p class="note">Nothing ${S.v==='attn'?'needs action':lbl==='draft'?'in draft':lbl} in ${empty.join(', ')}.</p>`;
- return html}
-
-function mergedView(){
- const all=D.merged,items=all.filter(match);
- const lanes=D.repos.filter(r=>all.some(p=>p.repo===r.full));
- if(!all.length)return `<div class="none"><b>No merged PRs yet</b></div>`;
- const t0=new Date(Math.min(...all.map(p=>+new Date(p.merged)))),start=new Date(Date.UTC(t0.getUTCFullYear(),t0.getUTCMonth(),1));
- const end=new Date(+NOW+5*864e5),L=150,W=1000,LH=40,top=26,H=top+lanes.length*LH+8,X=d=>L+(W-L-12)*(d-start)/(end-start);
- let svg=`<rect class="band" x="${X(RECENT)}" y="${top-6}" width="${X(NOW)-X(RECENT)}" height="${lanes.length*LH+6}" rx="6"/>
-  <text class="bandl" x="${(X(RECENT)+X(NOW))/2}" y="${top-11}">last ${D.merged_days} days</text>`;
- for(let m=new Date(start);m<=end;m=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))){const x=X(m);
-  svg+=`<line class="gl" x1="${x}" x2="${x}" y1="${top-4}" y2="${H-6}"/>`;
-  const nx=X(new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1)));
-  if(nx-x>34)svg+=`<text class="tick" x="${(x+Math.min(nx,X(end)))/2}" y="${H+10}">${m.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}${m.getUTCMonth()===0?' '+m.getUTCFullYear():''}</text>`}
- lanes.forEach((r,li)=>{const y=top+li*LH+LH/2;svg+=`<line class="ln" x1="${L}" x2="${W-6}" y1="${y}" y2="${y}"/>
-  <text class="lab" x="0" y="${y+4}">${r.name}</text>`;let last=-99,flip=0;
-  all.filter(p=>p.repo===r.full).sort((a,b)=>new Date(a.merged)-new Date(b.merged)).forEach(p=>{const x=X(new Date(p.merged));
-   let dy=0;if(x-last<12){flip=(flip+1)%3;dy=[0,-9,9][flip]}else flip=0;last=x;
-   svg+=`<circle class="dot k-${p.kind}${match(p)?'':' dim'}" cx="${x}" cy="${y+dy}" r="6" data-url="${esc(p.url)}"
-    data-tip="<b>${esc(r.name)} #${p.num}</b> · ${md(p.merged)}<br>${esc(p.title)}"/>`})});
- const legend=KINDS.map(k=>`<span><i style="background:var(--${k})"></i>${k}</span>`).join('');
- let list='',cur='',i=0;
- for(const p of items){const d=new Date(p.merged),m=d.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:TZ});
-  if(m!==cur){cur=m;list+=`<div class="month">${m}<span>${items.filter(q=>new Date(q.merged).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:TZ})===m).length}</span></div>`}
-  list+=`<a class="mrow" href="${esc(p.url)}" target="_blank" rel="noopener" style="--i:${i++}"><span class="mdate${+d>=RECENT?' new':''}">${md(p.merged)}</span>
-   <span class="mrepo">${esc(REPO[p.repo].name)}${p.base?' · '+esc(p.base):''}</span><span class="tag k-${p.kind}"><b></b>${p.kind}</span>
-   <span class="mtitle">${esc(p.title)}</span><span class="num">#${p.num}</span></a>`}
- if(!items.length)list=`<div class="none"><b>No matches</b>Try another filter or clear the search.</div>`;
- return `<section class="tl"><div class="tl-h"><h2>Merged timeline</h2><div class="legend">${legend}</div></div>
-  <svg class="lanes" viewBox="0 -4 ${W} ${H+18}" role="img" aria-label="Merged PRs by repository over time">${svg}</svg></section>
-  <section class="tl">${list}</section>`}
-
-function render(push){
- tiles();controls();
- $('#main').innerHTML=S.v==='merged'?mergedView():openView();
- const shown=[...document.querySelectorAll('#main .repo')].map(s=>s.id);
- $('#jump').innerHTML=S.v==='merged'?'':D.repos.filter(r=>shown.includes('r-'+r.id)).map(r=>`<a href="#" data-j="r-${r.id}">${r.name}</a>`).join('');
- writeHash(push)}
-
-function setView(v,scroll){if(S.v===v&&!scroll)return;S.v=v;render(true);
- if(scroll&&window.scrollY>$('#sentinel').offsetTop)window.scrollTo({top:$('#sentinel').offsetTop,behavior:'smooth'})}
-document.addEventListener('click',e=>{
- const v=e.target.closest('[data-v]');if(v){setView(v.dataset.v,true);return}
- const t=e.target.closest('[data-t]');if(t){S.t=t.dataset.t;render();return}
- const j=e.target.closest('[data-j]');if(j){e.preventDefault();document.getElementById(j.dataset.j).scrollIntoView({behavior:'smooth'});return}
- const d=e.target.closest('.dot');if(d)window.open(d.dataset.url,'_blank','noopener')});
-let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();render()},120)});
-document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
- if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus();return}
- if(e.key==='Escape'&&typing){$('#q').value='';S.q='';render();$('#q').blur();return}
- if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[1-4]$/.test(e.key))setView(VIEWS[+e.key-1].id,true)});
-const tip=$('#tip');
-document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el){tip.classList.remove('on');return}
- tip.innerHTML=el.dataset.tip;tip.classList.add('on')});
-document.addEventListener('mousemove',e=>{if(!tip.classList.contains('on'))return;
- const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';tip.style.top=(e.clientY+16)+'px'});
-new IntersectionObserver(([en])=>$('#bar').classList.toggle('stuck',!en.isIntersecting)).observe($('#sentinel'));
-window.addEventListener('popstate',()=>{readHash();render()});
-$('#sub').innerHTML=`by <b>${D.me}</b> · ${D.repos.map(r=>r.name).join(', ')} · updated ${D.updated_pt}`;
-readHash();render();
+__JS__
 </script></body></html>

@@ -21,12 +21,12 @@ NOTES_PATH = os.environ.get("NOTES", os.path.join(HERE, "notes.json"))
 NOTES = json.load(open(NOTES_PATH)) if os.path.exists(NOTES_PATH) else {}
 OUT = os.environ.get("OUT", "site")
 REPOS = ["ROCm/aiter", "ROCm/FlyDSL", "sgl-project/sglang", "sgl-project/sgl-amd-mono", "ROCm/mori",
-         "radixark/miles"]
+         "radixark/miles", "vllm-project/vllm"]
 ME = "Arist12"
 PERF_CAP = 4
 QUIET_DAYS = 21
 MERGED_DAYS = 30
-CHART_MONTHS = 6
+MERGED_MONTHS = 5  # merged PRs shown: this calendar month and the 4 before it (PT)
 BOT_WORDS = ("bot", "github-actions", "copilot", "mintlify", "coderabbit")
 BOT_LOGINS = {"claude"}  # review apps whose login has no "bot"
 GATES = ("pr-gate",)  # sglang: red until a maintainer adds run-ci; its *-finish jobs follow
@@ -128,8 +128,8 @@ def base(b):
 
 
 open_prs, merged = [], []
-start_chart = datetime.date(*(lambda d: (d.year - (d.month <= CHART_MONTHS - 1),
-                                          (d.month - CHART_MONTHS) % 12 + 1))(now.astimezone(PT)), 1)
+start_chart = datetime.date(*(lambda d: (d.year - (d.month <= MERGED_MONTHS - 1),
+                                          (d.month - MERGED_MONTHS) % 12 + 1))(now.astimezone(PT)), 1)
 for repo in REPOS:
     for p in graphql(OPEN_Q, f"is:pr is:open author:{ME} repo:{repo}")["nodes"]:
         note = NOTES.get(f"{repo}#{p['number']}", {})
@@ -141,9 +141,11 @@ for repo in REPOS:
                    opened=p["createdAt"], updated=p["updatedAt"], who=lh[1] if lh else "",
                    when=lh[0] if lh else "", quiet=(now - ts(p["updatedAt"])).days,
                    reply=bool(lh and lh[1] != ME and lh[0] > note.get("seen", "")))
-        rec["attn"] = rec["reply"] or rec["review"] == "CHANGES_REQUESTED" or rec["ci"] == "fail" or rec["conflict"]
+        # drafts are parked on purpose: only a reviewer's reply makes one need action
+        rec["attn"] = rec["reply"] or (not rec["draft"] and (rec["review"] == "CHANGES_REQUESTED" or rec["ci"] == "fail"
+                                                             or rec["conflict"]))
         open_prs.append(rec)
-    for p in graphql(MERGED_Q, f"is:pr is:merged author:{ME} repo:{repo}")["nodes"]:
+    for p in graphql(MERGED_Q, f"is:pr is:merged author:{ME} repo:{repo} merged:>={start_chart.isoformat()}")["nodes"]:
         title, comp = clean(p["title"])
         merged.append(dict(repo=repo, num=p["number"], url=p["url"], title=title, comp=comp,
                            kind=kind(p["title"], NOTES.get(f"{repo}#{p['number']}", {})),
@@ -156,7 +158,7 @@ merged.sort(key=lambda r: r["merged"], reverse=True)
 
 months = []
 d = start_chart
-while len(months) < CHART_MONTHS:
+while len(months) < MERGED_MONTHS:
     months.append((d.year, d.month))
     d = datetime.date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 per_month = collections.Counter()
@@ -164,7 +166,7 @@ for r in merged:
     m = ts(r["merged"]).astimezone(PT)
     per_month[(m.year, m.month)] += 1
 chart = [dict(label=datetime.date(y, m, 1).strftime("%b"), full=datetime.date(y, m, 1).strftime("%B %Y"),
-              n=per_month[(y, m)]) for y, m in months]
+              year=y, month=m, n=per_month[(y, m)]) for y, m in months]
 cutoff = now - datetime.timedelta(days=MERGED_DAYS)
 data = dict(
     updated=now.isoformat(), updated_pt=now.astimezone(PT).strftime("%b %-d, %-I:%M %p PT"),
@@ -173,7 +175,8 @@ data = dict(
     open=open_prs, merged=merged, merged_recent=sum(ts(r["merged"]) >= cutoff for r in merged), chart=chart)
 
 blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-page = open(os.path.join(HERE, "template.html")).read().replace("/*__DATA__*/null", blob)
+page = (open(os.path.join(HERE, "template.html")).read().replace("/*__DATA__*/null", blob)
+        .replace("__JS__", open(os.path.join(HERE, "app.js")).read()))
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "index.html"), "w").write(page)
 print(OUT, dict(open=len(open_prs), review=sum(not r["draft"] for r in open_prs),
