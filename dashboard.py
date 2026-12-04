@@ -45,9 +45,13 @@ def ci(d):
 
 
 rows = collections.defaultdict(lambda: {"ready": [], "pending": [], "merged": []})
-for p in gh("search", "prs", "--author", ME, "--state", "open", "--limit", "100", "--json", "repository,number") or []:
+def search(repo, *state):  # per repo, so PRs elsewhere never crowd out the limit
+    return gh("search", "prs", "--author", ME, "--repo", repo, *state, "--limit", "200",
+              "--json", "repository,number,title,url,closedAt") or []
+
+
+for p in [p for repo in REPOS for p in search(repo, "--state", "open")]:
     repo, num = p["repository"]["nameWithOwner"], p["number"]
-    if repo not in REPOS: continue
     d = gh("pr", "view", str(num), "-R", repo, "--json",
            "title,url,isDraft,updatedAt,reviewDecision,statusCheckRollup,comments,reviews,additions,deletions")
     act = activity(d); note = NOTES.get(f"{repo}#{num}", {})
@@ -55,10 +59,9 @@ for p in gh("search", "prs", "--author", ME, "--state", "open", "--limit", "100"
         num=num, url=d["url"], title=d["title"], kind=note.get("class", "perf"), status=note.get("next", ""),
         review=(d.get("reviewDecision") or "").replace("_", " ").lower(), ci=ci(d),
         size=f"+{d['additions']}/-{d['deletions']}", last=act, ours=(act is None or act[1] == ME or act[0] <= note.get("seen", ""))))
-for p in gh("search", "prs", "--author", ME, "--merged", "--limit", "100", "--json", "repository,number,title,url,closedAt") or []:
-    repo = p["repository"]["nameWithOwner"]
-    if repo in REPOS:
-        rows[repo]["merged"].append(dict(num=p["number"], url=p["url"], title=p["title"], date=(p.get("closedAt") or "")[:10]))
+for p in [p for repo in REPOS for p in search(repo, "--merged")]:
+    rows[p["repository"]["nameWithOwner"]]["merged"].append(
+        dict(num=p["number"], url=p["url"], title=p["title"], date=(p.get("closedAt") or "")[:10]))
 
 now = datetime.datetime.now(datetime.timezone.utc)
 pt = now.astimezone(ZoneInfo("America/Los_Angeles"))

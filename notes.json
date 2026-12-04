@@ -1,19 +1,75 @@
 {
- "ROCm/aiter#9153": {"class": "bugfix", "next": "waiting for review"},
- "ROCm/aiter#6798": {"class": "bugfix", "next": "waiting for review", "seen": "2026-12-01T08:59:07Z"},
- "ROCm/aiter#8767": {"class": "perf", "next": "waiting for review"},
- "ROCm/aiter#8668": {"class": "perf", "next": "AOT parity check and test cleanup next"},
- "ROCm/aiter#8503": {"class": "perf", "next": "waiting for review; SGLang TTFT check next"},
- "ROCm/aiter#8252": {"class": "perf", "next": "waiting for review"},
- "ROCm/aiter#9156": {"class": "perf", "next": "draft until #8767 and #9153 merge"},
- "ROCm/FlyDSL#1571": {"class": "bugfix", "next": "waiting for review"},
- "ROCm/FlyDSL#1540": {"class": "perf", "next": "approved"},
- "ROCm/FlyDSL#1430": {"class": "bugfix", "next": "approved"},
- "ROCm/FlyDSL#1396": {"class": "perf", "next": "approved; merges after #1430"},
- "ROCm/FlyDSL#1549": {"class": "perf", "next": "draft; rebases after #1430"},
- "ROCm/FlyDSL#1395": {"class": "perf", "next": "draft"},
- "sgl-project/sglang#55088": {"class": "bugfix", "next": "waiting for the run-ci label"},
- "sgl-project/sglang#52767": {"class": "bugfix", "next": "MI300X unit test rerun on the new head next"},
- "sgl-project/sglang#45477": {"class": "bugfix", "next": "rebase onto main and 2-GPU test rerun next"},
- "ROCm/mori#1163": {"class": "bugfix", "next": "waiting for review"}
+ "ROCm/aiter#9153": {
+  "class": "bugfix",
+  "next": "waiting for review"
+ },
+ "ROCm/aiter#6798": {
+  "class": "bugfix",
+  "next": "waiting for review",
+  "seen": "2026-12-01T08:59:07Z"
+ },
+ "ROCm/aiter#8767": {
+  "class": "perf",
+  "next": "waiting for review"
+ },
+ "ROCm/aiter#8668": {
+  "class": "perf",
+  "next": "AOT parity check and test cleanup next"
+ },
+ "ROCm/aiter#8503": {
+  "class": "perf",
+  "next": "waiting for review; SGLang TTFT check next"
+ },
+ "ROCm/aiter#8252": {
+  "class": "perf",
+  "next": "waiting for review"
+ },
+ "ROCm/aiter#9156": {
+  "class": "perf",
+  "next": "draft until #8767 and #9153 merge"
+ },
+ "ROCm/FlyDSL#1571": {
+  "class": "bugfix",
+  "next": "waiting for review"
+ },
+ "ROCm/FlyDSL#1540": {
+  "class": "perf",
+  "next": "approved"
+ },
+ "ROCm/FlyDSL#1430": {
+  "class": "bugfix",
+  "next": "approved"
+ },
+ "ROCm/FlyDSL#1396": {
+  "class": "perf",
+  "next": "approved; merges after #1430"
+ },
+ "ROCm/FlyDSL#1549": {
+  "class": "perf",
+  "next": "draft; rebases after #1430"
+ },
+ "ROCm/FlyDSL#1395": {
+  "class": "perf",
+  "next": "draft"
+ },
+ "sgl-project/sglang#55088": {
+  "class": "bugfix",
+  "next": "waiting for the run-ci label"
+ },
+ "sgl-project/sglang#52767": {
+  "class": "bugfix",
+  "next": "MI300X unit test rerun on the new head next"
+ },
+ "sgl-project/sglang#45477": {
+  "class": "bugfix",
+  "next": "rebase onto main and 2-GPU test rerun next"
+ },
+ "ROCm/mori#1163": {
+  "class": "bugfix",
+  "next": "waiting for review"
+ },
+ "ROCm/FlyDSL#920": {
+  "class": "bugfix",
+  "next": "no activity since 07-29; checking it against main"
+ }
 }
