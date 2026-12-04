@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upstream PRs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+ --bg:#faf9f5;--surface:#ffffff;--sunk:#f3f1ea;--line:#e8e5da;--line-2:#d8d4c6;
+ --ink:#1f1e1d;--ink-2:#5e5d59;--ink-3:#8f8c84;--accent:#d97757;--accent-soft:#f7e6dd;
+ --bug:#c4614a;--perf:#009485;--feature:#8e5fc4;--other:#a3a097;
+ --ok:#2f7d4f;--ok-bg:#e9f3ec;--warn:#8a5a12;--warn-bg:#fbf1dd;--crit:#a3352a;--crit-bg:#fbe7e3;
+ --info:#7a4a9e;--info-bg:#f1eaf7;--mute-bg:#efede6;--bar:#e4ddd0;--bar-hi:#cdbfa9;
+ --shadow:0 1px 2px rgba(31,30,29,.04),0 10px 28px -14px rgba(31,30,29,.22)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+ --bg:#1c1b19;--surface:#252421;--sunk:#201f1c;--line:#34322e;--line-2:#46443e;
+ --ink:#f0eee6;--ink-2:#c3c0b5;--ink-3:#8f8c84;--accent:#e08a6c;--accent-soft:#3a2a23;
+ --bug:#d9775f;--perf:#2bb3a2;--feature:#a988d6;--other:#7d7a72;
+ --ok:#8fcfa4;--ok-bg:#24352a;--warn:#e7c07a;--warn-bg:#3a3020;--crit:#ef9a8c;--crit-bg:#3d2622;
+ --info:#c9a6e6;--info-bg:#30273a;--mute-bg:#2d2c28;--bar:#3d3a34;--bar-hi:#55514a;
+ --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.7)}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;
+ -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:44px 28px 80px}
+h1{font:500 38px/1.1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:0}
+.mark{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:12px;
+ transform:translateY(-5px)}
+.sub{color:var(--ink-2);margin-top:10px}.sub b{font-weight:500;color:var(--ink)}
+/* tiles: the four views */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr);gap:14px;margin:30px 0 22px}
+.tile{all:unset;cursor:pointer;position:relative;background:var(--surface);border:1px solid var(--line);
+ border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;justify-content:space-between;min-height:104px;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile .lbl{color:var(--ink-2);font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.tile .val{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.tile .val small{font-size:13px;font-weight:400;color:var(--ink-3);margin-left:7px;letter-spacing:0}
+.tile[aria-selected=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tile[aria-selected=true] .lbl::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.tile.hot{background:var(--warn-bg);border-color:transparent}
+.tile.hot[aria-selected=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.tile.chart{padding:12px 16px 8px}
+.mini{width:100%;height:80px;display:block;overflow:visible}
+.mini .b path{fill:var(--bar);transition:fill .15s}.mini .b.cur path{fill:var(--accent)}
+.mini .b:hover path{fill:var(--bar-hi)}.mini .b.cur:hover path{fill:#c4613f}.mini .hit{fill:transparent}
+.mini text{font:11px Inter,sans-serif;fill:var(--ink-3);text-anchor:middle}
+/* control bar */
+.sentinel{height:1px}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;
+ margin-bottom:12px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.stuck{border-bottom-color:var(--line)}
+.views{display:none;gap:2px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px}
+.bar.stuck .views{display:flex}
+.seg{display:flex;gap:2px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px}
+.pill{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;color:var(--ink-2);font-weight:500;font-size:13px;
+ transition:background .15s,color .15s;white-space:nowrap}
+.pill:hover{color:var(--ink)}.pill.on{background:var(--ink);color:var(--bg)}
+.pill:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pill .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.pill .n{opacity:.6;margin-left:6px;font-variant-numeric:tabular-nums}
+.search{flex:1;min-width:180px;max-width:320px;position:relative}
+.search input{all:unset;box-sizing:border-box;width:100%;background:var(--surface);border:1px solid var(--line);
+ border-radius:999px;padding:6px 34px 6px 14px;font-size:13px;color:var(--ink);transition:border-color .15s}
+.search input:focus{border-color:var(--ink-3)}
+.search input::placeholder{color:var(--ink-3)}
+.search kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:11px Inter,sans-serif;color:var(--ink-3);
+ border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--sunk)}
+.jump{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+.jump a{color:var(--ink-3);text-decoration:none;font-size:13px;padding:5px 9px;border-radius:8px;transition:all .15s}
+.jump a:hover{background:var(--sunk);color:var(--ink)}
+/* repo sections */
+.repo{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:16px;padding:18px 22px 10px;
+ scroll-margin-top:70px}
+.repo-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.repo-h h2{font:500 24px/1.2 Newsreader,Georgia,serif;margin:0;flex:1;min-width:180px}
+.repo-h .org{color:var(--ink-3);font-weight:400}
+.slots{display:inline-flex;gap:3px;align-items:center;color:var(--ink-3);font-size:12px}
+.slots i{width:14px;height:6px;border-radius:3px;background:var(--mute-bg);border:1px solid var(--line-2)}
+.slots i.on{background:var(--perf);border-color:var(--perf)}.slots em{font-style:normal;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding-bottom:12px}
+.pr{position:relative;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--surface);
+ border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;overflow:hidden;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;animation:rise .35s ease both;
+ animation-delay:calc(min(var(--i),14) * 22ms)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pr::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--other)}
+.pr.k-bug::before{background:var(--bug)}.pr.k-perf::before{background:var(--perf)}.pr.k-feature::before{background:var(--feature)}
+.pr:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.pr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pr-top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3);min-width:0}
+.num{font-variant-numeric:tabular-nums;color:var(--ink-3);font-weight:500}
+.comp,.base{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:11px;color:var(--ink-2);max-width:140px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.base{border-style:dashed}
+.tag{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--ink-2);
+ background:var(--sunk);border-radius:999px;padding:1px 9px 1px 7px;white-space:nowrap}
+.tag b{width:7px;height:7px;border-radius:50%;background:var(--other)}
+.k-bug>b,.tag.k-bug b{background:var(--bug)}.tag.k-perf b{background:var(--perf)}.tag.k-feature b{background:var(--feature)}
+.pr-title{font-size:14.5px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ overflow:hidden}
+.pr-foot{display:flex;align-items:center;gap:8px;min-height:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;border-radius:999px;padding:1px 9px 1px 7px}
+.chip i{font-style:normal;font-size:10px;font-weight:700}
+.s-ok{background:var(--ok-bg);color:var(--ok)}.s-warn{background:var(--warn-bg);color:var(--warn)}
+.s-crit{background:var(--crit-bg);color:var(--crit)}.s-info{background:var(--info-bg);color:var(--info)}
+.s-mute{background:var(--mute-bg);color:var(--ink-3)}
+.date{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ci{width:8px;height:8px;border-radius:50%;flex:none}
+.c-pass{background:#5fa777}.c-fail{background:#d0614f}.c-running{background:#d9a441;animation:pulse 1.6s infinite}
+.c-gated,.c-none{border:1.5px solid var(--ink-3)}
+@keyframes pulse{50%{opacity:.35}}
+.pr-more{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-3);max-height:0;opacity:0;margin-top:-8px;
+ transition:max-height .25s ease,opacity .2s ease,margin .25s ease}
+.pr:hover .pr-more,.pr:focus-visible .pr-more{max-height:60px;opacity:1;margin-top:0}
+.add{color:var(--ok)}.del{color:var(--crit)}
+.note{color:var(--ink-3);font-size:13px;margin:6px 4px 0}
+.none{text-align:center;color:var(--ink-3);padding:60px 0;font-size:15px}
+.none b{display:block;font:500 22px Newsreader,Georgia,serif;color:var(--ink-2);margin-bottom:6px}
+/* merged view */
+.tl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 22px 12px;margin-bottom:16px}
+.tl-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.tl-h h2{font:500 24px/1.2 Newsreader,Georgia,serif;margin:0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:50%}
+.lanes{width:100%;display:block;overflow:visible}
+.lanes .ln{stroke:var(--line);stroke-width:1}
+.lanes .lab{font:500 12.5px Inter,sans-serif;fill:var(--ink-2)}
+.lanes .tick{font:11px Inter,sans-serif;fill:var(--ink-3);text-anchor:middle}
+.lanes .gl{stroke:var(--line);stroke-dasharray:2 4}
+.lanes .band{fill:var(--accent-soft)}.lanes .bandl{font:11px Inter,sans-serif;fill:var(--accent);text-anchor:middle}
+.lanes .dot{stroke:var(--surface);stroke-width:2;cursor:pointer;transition:r .15s,opacity .2s}
+.lanes .dot:hover{r:9}.lanes .dot.dim{opacity:.15}
+.lanes .k-bug{fill:var(--bug)}.lanes .k-perf{fill:var(--perf)}.lanes .k-feature{fill:var(--feature)}.lanes .k-other{fill:var(--other)}
+.month{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px;font-weight:500;color:var(--ink-2);font-size:13px}
+.month span{color:var(--ink-3);font-weight:400}
+.mrow{display:grid;grid-template-columns:58px 108px 76px 1fr auto;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;
+ text-decoration:none;color:inherit;transition:background .15s;animation:rise .3s ease both;animation-delay:calc(min(var(--i),14)*18ms)}
+.mrow:hover{background:var(--sunk)}.mrow .tag{margin-left:0;justify-self:start}
+.mdate{color:var(--ink-3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.mdate.new{color:var(--accent);font-weight:500}
+.mrepo{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;
+ padding:7px 10px;border-radius:8px;max-width:320px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#tip.on{opacity:1;transform:none}#tip b{font-weight:600}
+footer{color:var(--ink-3);font-size:12px;margin-top:28px;text-align:center}
+footer a{color:inherit}footer kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font:11px Inter,sans-serif}
+@media (max-width:900px){.wrap{padding:28px 14px 60px}.tiles{grid-template-columns:repeat(2,1fr)}.tile.chart{grid-column:1/-1}
+ .jump{display:none}.search{max-width:none}.mrow{grid-template-columns:50px 1fr auto}.mrow .tag,.mrow .mrepo{display:none}
+ .repo,.tl{padding:16px 14px 8px}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head>
+<body><div class="wrap">
+<header><h1><span class="mark"></span>Upstream PRs</h1>
+<div class="sub" id="sub"></div></header>
+<div class="tiles" role="tablist" id="tiles"></div>
+<div class="sentinel" id="sentinel"></div>
+<div class="bar" id="bar">
+ <div class="views" id="views" role="tablist"></div>
+ <div class="seg" id="types"></div>
+ <label class="search"><input id="q" type="search" placeholder="Search title, #number, component" autocomplete="off"><kbd>/</kbd></label>
+ <nav class="jump" id="jump"></nav>
+</div>
+<main id="main"></main>
+<footer>Refreshed hourly from the GitHub API · keys: <kbd>1</kbd>–<kbd>4</kbd> views, <kbd>/</kbd> search ·
+ <a href="https://github.com/Arist12/pr-dashboard">source</a></footer>
+</div>
+<div id="tip"></div>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOW=new Date(D.updated),TZ='America/Los_Angeles';
+const md=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:TZ});
+const ago=iso=>{const h=(NOW-new Date(iso))/36e5;return h<1?'just now':h<48?Math.floor(h)+'h ago':Math.floor(h/24)+'d ago'};
+const REPO=Object.fromEntries(D.repos.map(r=>[r.full,r]));
+const CI={pass:'CI passing',fail:'CI failing',running:'CI running',gated:'CI waits for run-ci',none:'no CI'};
+const RECENT=NOW-D.merged_days*864e5;
+const VIEWS=[
+ {id:'review',label:'In review',items:()=>D.open.filter(p=>!p.draft)},
+ {id:'draft',label:'Draft',items:()=>D.open.filter(p=>p.draft)},
+ {id:'attn',label:'Needs action',items:()=>D.open.filter(p=>p.attn)},
+ {id:'merged',label:'Merged',items:()=>D.merged}];
+const KINDS=['bug','perf','feature','other'].filter(k=>D.open.some(p=>p.kind===k)||D.merged.some(p=>p.kind===k));
+let S={v:'review',t:'all',q:''};
+
+function readHash(){const p=new URLSearchParams(location.hash.slice(1));
+ S={v:VIEWS.some(v=>v.id===p.get('v'))?p.get('v'):'review',t:KINDS.includes(p.get('t'))?p.get('t'):'all',q:p.get('q')||''};
+ $('#q').value=S.q}
+function writeHash(push){const p=new URLSearchParams();if(S.v!=='review')p.set('v',S.v);if(S.t!=='all')p.set('t',S.t);
+ if(S.q)p.set('q',S.q);const h=p.toString(),u=h?'#'+h:location.pathname+location.search;
+ push?history.pushState(null,'',u):history.replaceState(null,'',u)}
+const match=p=>(S.t==='all'||p.kind===S.t)&&(!S.q||`${p.title} #${p.num} ${p.comp} ${p.repo} ${p.base}`.toLowerCase()
+ .includes(S.q.toLowerCase()));
+
+function tiles(){
+ const n=id=>VIEWS.find(v=>v.id===id).items().length, attn=n('attn');
+ const t=(id,lbl,val,extra='')=>`<button class="tile${id==='attn'&&attn?' hot':''}" role="tab" data-v="${id}"
+  aria-selected="${S.v===id}"><span class="lbl">${lbl}</span><span class="val">${val}${extra}</span></button>`;
+ const ch=D.chart,mx=Math.max(1,...ch.map(c=>c.n)),W=300,H=80,st=W/ch.length,bw=28;
+ const bars=ch.map((c,i)=>{const h=c.n?Math.max(4,Math.round((H-34)*c.n/mx)):2,x=Math.round(i*st+(st-bw)/2),y=H-18;
+  return `<g class="b${i===ch.length-1?' cur':''}" data-tip="<b>${c.full}</b><br>${c.n} merged"><rect class="hit" x="${x-6}" y="0"
+   width="${bw+12}" height="${H}"/><path d="M${x},${y} v-${Math.max(0,h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${Math.max(0,h-4)} z"/>
+   <text x="${x+bw/2}" y="${H-3}">${c.label}</text></g>`}).join('');
+ $('#tiles').innerHTML=t('review','In review',n('review'))+t('draft','Draft',n('draft'))+t('attn','Needs action',attn)
+  +t('merged','Merged, last 30 days',D.merged_recent,`<small>${D.merged.length} all time</small>`)
+  +`<button class="tile chart" data-v="merged" aria-label="Merged per month, open the merged timeline"><span class="lbl">Merged per month</span>
+   <svg class="mini" viewBox="0 0 ${W} ${H}">${bars}</svg></button>`;
+}
+function controls(){
+ $('#views').innerHTML=VIEWS.map((v,i)=>`<button class="pill${S.v===v.id?' on':''}" data-v="${v.id}">${v.label}<span class="n">${v.items().filter(match).length}</span></button>`).join('');
+ $('#types').innerHTML=['all',...KINDS].map(k=>`<button class="pill${S.t===k?' on':''}" data-t="${k}">${k==='all'?'All':
+  `<span class="d" style="background:var(--${k})"></span>${k[0].toUpperCase()+k.slice(1)}`}</button>`).join('');
+}
+function chips(p){const c=[],ch=(s,i,t)=>c.push(`<span class="chip s-${s}"><i>${i}</i>${t}</span>`);
+ if(p.reply)ch('info','↩','reply due');
+ if(p.review==='APPROVED')ch('ok','✓','approved');else if(p.review==='CHANGES_REQUESTED')ch('warn','!','changes requested');
+ if(p.ci==='fail')ch('crit','✕','CI failing');if(p.conflict)ch('warn','!','conflicts');
+ if(!p.draft&&!c.length&&p.quiet>=D.quiet_days)ch('mute','·',`quiet ${p.quiet}d`);return c.join('')}
+function card(p,i){return `<a class="pr k-${p.kind}" href="${esc(p.url)}" target="_blank" rel="noopener" style="--i:${i}">
+ <div class="pr-top"><span class="num">#${p.num}</span>${p.comp?`<span class="comp">${esc(p.comp)}</span>`:''}${p.base?
+ `<span class="base" title="base branch">${esc(p.base)}</span>`:''}<span class="tag k-${p.kind}"><b></b>${p.kind}</span></div>
+ <div class="pr-title">${esc(p.title)}</div>
+ <div class="pr-foot"><span class="chips">${chips(p)}</span><span class="date" title="opened">opened ${md(p.opened)}</span>
+ <span class="ci c-${p.ci}" title="${CI[p.ci]}"></span></div>
+ <div class="pr-more"><span><span class="add">+${p.add}</span> <span class="del">−${p.dele}</span></span><span>${CI[p.ci]}</span>
+ <span>updated ${ago(p.updated)}</span><span>${p.who?`last reply: ${esc(p.who)}, ${ago(p.when)}`:'no review activity yet'}</span></div></a>`}
+
+function openView(){
+ const items=VIEWS.find(v=>v.id===S.v).items().filter(match),empty=[];let html='',i=0;
+ for(const r of D.repos){const ps=items.filter(p=>p.repo===r.full);if(!ps.length){empty.push(r.name);continue}
+  const perf=D.open.filter(p=>p.repo===r.full&&!p.draft&&p.kind==='perf').length;
+  const meter=S.v==='review'?`<span class="slots" title="perf PRs in review: ${perf} of ${D.perf_cap}">${
+   Array.from({length:D.perf_cap},(_,k)=>`<i class="${k<perf?'on':''}"></i>`).join('')}<em>perf ${perf}/${D.perf_cap}</em></span>`:'';
+  html+=`<section class="repo" id="r-${r.id}"><div class="repo-h"><h2><span class="org">${r.org} /</span> ${r.name}</h2>${meter}</div>
+   <div class="grid">${ps.map(p=>card(p,i++)).join('')}</div></section>`}
+ const lbl=VIEWS.find(v=>v.id===S.v).label.toLowerCase();
+ if(!html)html=`<div class="none"><b>${S.v==='attn'&&!S.q&&S.t==='all'?'Nothing needs action':'No matches'}</b>${
+  S.v==='attn'&&!S.q&&S.t==='all'?'No replies due, no failing CI, no conflicts.':'Try another filter or clear the search.'}</div>`;
+ else if(empty.length)html+=`<p class="note">Nothing ${S.v==='attn'?'needs action':lbl==='draft'?'in draft':lbl} in ${empty.join(', ')}.</p>`;
+ return html}
+
+function mergedView(){
+ const all=D.merged,items=all.filter(match);
+ const lanes=D.repos.filter(r=>all.some(p=>p.repo===r.full));
+ if(!all.length)return `<div class="none"><b>No merged PRs yet</b></div>`;
+ const t0=new Date(Math.min(...all.map(p=>+new Date(p.merged)))),start=new Date(Date.UTC(t0.getUTCFullYear(),t0.getUTCMonth(),1));
+ const end=new Date(+NOW+5*864e5),L=150,W=1000,LH=40,top=26,H=top+lanes.length*LH+8,X=d=>L+(W-L-12)*(d-start)/(end-start);
+ let svg=`<rect class="band" x="${X(RECENT)}" y="${top-6}" width="${X(NOW)-X(RECENT)}" height="${lanes.length*LH+6}" rx="6"/>
+  <text class="bandl" x="${(X(RECENT)+X(NOW))/2}" y="${top-11}">last ${D.merged_days} days</text>`;
+ for(let m=new Date(start);m<=end;m=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))){const x=X(m);
+  svg+=`<line class="gl" x1="${x}" x2="${x}" y1="${top-4}" y2="${H-6}"/>`;
+  const nx=X(new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1)));
+  if(nx-x>34)svg+=`<text class="tick" x="${(x+Math.min(nx,X(end)))/2}" y="${H+10}">${m.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}${m.getUTCMonth()===0?' '+m.getUTCFullYear():''}</text>`}
+ lanes.forEach((r,li)=>{const y=top+li*LH+LH/2;svg+=`<line class="ln" x1="${L}" x2="${W-6}" y1="${y}" y2="${y}"/>
+  <text class="lab" x="0" y="${y+4}">${r.name}</text>`;let last=-99,flip=0;
+  all.filter(p=>p.repo===r.full).sort((a,b)=>new Date(a.merged)-new Date(b.merged)).forEach(p=>{const x=X(new Date(p.merged));
+   let dy=0;if(x-last<12){flip=(flip+1)%3;dy=[0,-9,9][flip]}else flip=0;last=x;
+   svg+=`<circle class="dot k-${p.kind}${match(p)?'':' dim'}" cx="${x}" cy="${y+dy}" r="6" data-url="${esc(p.url)}"
+    data-tip="<b>${esc(r.name)} #${p.num}</b> · ${md(p.merged)}<br>${esc(p.title)}"/>`})});
+ const legend=KINDS.map(k=>`<span><i style="background:var(--${k})"></i>${k}</span>`).join('');
+ let list='',cur='',i=0;
+ for(const p of items){const d=new Date(p.merged),m=d.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:TZ});
+  if(m!==cur){cur=m;list+=`<div class="month">${m}<span>${items.filter(q=>new Date(q.merged).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:TZ})===m).length}</span></div>`}
+  list+=`<a class="mrow" href="${esc(p.url)}" target="_blank" rel="noopener" style="--i:${i++}"><span class="mdate${+d>=RECENT?' new':''}">${md(p.merged)}</span>
+   <span class="mrepo">${esc(REPO[p.repo].name)}${p.base?' · '+esc(p.base):''}</span><span class="tag k-${p.kind}"><b></b>${p.kind}</span>
+   <span class="mtitle">${esc(p.title)}</span><span class="num">#${p.num}</span></a>`}
+ if(!items.length)list=`<div class="none"><b>No matches</b>Try another filter or clear the search.</div>`;
+ return `<section class="tl"><div class="tl-h"><h2>Merged timeline</h2><div class="legend">${legend}</div></div>
+  <svg class="lanes" viewBox="0 -4 ${W} ${H+18}" role="img" aria-label="Merged PRs by repository over time">${svg}</svg></section>
+  <section class="tl">${list}</section>`}
+
+function render(push){
+ tiles();controls();
+ $('#main').innerHTML=S.v==='merged'?mergedView():openView();
+ const shown=[...document.querySelectorAll('#main .repo')].map(s=>s.id);
+ $('#jump').innerHTML=S.v==='merged'?'':D.repos.filter(r=>shown.includes('r-'+r.id)).map(r=>`<a href="#" data-j="r-${r.id}">${r.name}</a>`).join('');
+ writeHash(push)}
+
+function setView(v,scroll){if(S.v===v&&!scroll)return;S.v=v;render(true);
+ if(scroll&&window.scrollY>$('#sentinel').offsetTop)window.scrollTo({top:$('#sentinel').offsetTop,behavior:'smooth'})}
+document.addEventListener('click',e=>{
+ const v=e.target.closest('[data-v]');if(v){setView(v.dataset.v,true);return}
+ const t=e.target.closest('[data-t]');if(t){S.t=t.dataset.t;render();return}
+ const j=e.target.closest('[data-j]');if(j){e.preventDefault();document.getElementById(j.dataset.j).scrollIntoView({behavior:'smooth'});return}
+ const d=e.target.closest('.dot');if(d)window.open(d.dataset.url,'_blank','noopener')});
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();render()},120)});
+document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+ if(e.key==='/'&&!typing){e.preventDefault();$('#q').focus();return}
+ if(e.key==='Escape'&&typing){$('#q').value='';S.q='';render();$('#q').blur();return}
+ if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[1-4]$/.test(e.key))setView(VIEWS[+e.key-1].id,true)});
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el){tip.classList.remove('on');return}
+ tip.innerHTML=el.dataset.tip;tip.classList.add('on')});
+document.addEventListener('mousemove',e=>{if(!tip.classList.contains('on'))return;
+ const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';tip.style.top=(e.clientY+16)+'px'});
+new IntersectionObserver(([en])=>$('#bar').classList.toggle('stuck',!en.isIntersecting)).observe($('#sentinel'));
+window.addEventListener('popstate',()=>{readHash();render()});
+$('#sub').innerHTML=`by <b>${D.me}</b> · ${D.repos.map(r=>r.name).join(', ')} · updated ${D.updated_pt}`;
+readHash();render();
+</script></body></html>

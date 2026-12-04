@@ -1,6 +1,6 @@
 # pr-dashboard
 
-Upstream PRs by Arist12 (aiter, FlyDSL, SGLang, sgl-amd-mono, MoRI), refreshed hourly from the GitHub API:
+Upstream PRs by Arist12 (aiter, FlyDSL, SGLang incl. sglang-miles, sgl-amd-mono, MoRI, miles), refreshed hourly from the GitHub API:
 https://arist12.github.io/pr-dashboard/
 
-`dashboard.py` builds the page; `notes.json` only overrides a PR's type or marks activity as handled.
+`dashboard.py` fetches the data and fills `template.html`; `notes.json` only overrides a PR's type or marks activity as handled.
