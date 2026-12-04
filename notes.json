@@ -70,6 +70,6 @@
  },
  "ROCm/FlyDSL#920": {
   "class": "bugfix",
-  "next": "no activity since 07-29; checking it against main"
+  "next": "draft; checking against current main"
  }
 }
