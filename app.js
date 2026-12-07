@@ -49,8 +49,12 @@ function controls(){
   `<button class="pill${S.f===f.id?' on':''}" data-f="${f.id}">${f.label}<span class="n">${cnt(f.id)}</span></button>`).join('');
  $('#types').innerHTML=['all',...KINDS].map(k=>`<button class="pill${S.t===k?' on':''}" data-t="${k}">${k==='all'?'All':
   `<span class="d" style="background:var(--${k})"></span>${k[0].toUpperCase()+k.slice(1)}`}</button>`).join('');
+ const all=S.off.size===0,none=S.off.size===D.repos.length;
  $('#repos').innerHTML=D.repos.map(r=>`<button class="rchip${lit(r)?'':' off'}" data-r="${r.id}" aria-pressed="${lit(r)}"
-  title="${lit(r)?'Hide':'Show'} ${r.name}">${r.name}</button>`).join('')}
+  title="Click to toggle · Alt-click to show only this repo">${r.name}</button>`).join('')
+  +`<span class="rdiv" aria-hidden="true"></span><button class="rq" data-ra="all" aria-disabled="${all}"
+   title="Show all repositories">All</button><button class="rq" data-ra="none" aria-disabled="${none}"
+   title="Hide all repositories">None</button>`}
 
 function chips(p){const c=[],ch=(s,i,t)=>c.push(`<span class="chip s-${s}"><i>${i}</i>${t}</span>`);
  if(p.reply)ch('info','↩','reply due');
@@ -114,9 +118,9 @@ function render(push){
  I=0;tiles();controls();
  let html=S.f==='merged'?timeline():'';
  const secs=D.repos.filter(lit).map(repoSection).join('');
- html+=secs||`<div class="none"><b>${S.f==='attn'&&!S.q&&S.t==='all'?'Nothing needs action':'Nothing to show'}</b>${
-  S.f==='attn'&&!S.q&&S.t==='all'?'No replies due, no failing CI, no conflicts.':S.off.size===D.repos.length?
-  'Every repository is hidden: pick one above.':'Try another filter or clear the search.'}</div>`;
+ html+=secs||(S.off.size===D.repos.length?`<div class="none one">No repos selected · <a class="lnk" href="#" data-ra="all">Show all</a></div>`
+  :`<div class="none"><b>${S.f==='attn'&&!S.q&&S.t==='all'?'Nothing needs action':'Nothing to show'}</b>${
+  S.f==='attn'&&!S.q&&S.t==='all'?'No replies due, no failing CI, no conflicts.':'Try another filter or clear the search.'}</div>`);
  $('#main').innerHTML=html;writeHash(push)}
 
 function setFocus(f){S.f=(S.f===f&&f!=='all')?'all':f;render(true);
@@ -124,7 +128,14 @@ function setFocus(f){S.f=(S.f===f&&f!=='all')?'all':f;render(true);
 document.addEventListener('click',e=>{
  const f=e.target.closest('[data-f]');if(f){setFocus(f.dataset.f);return}
  const t=e.target.closest('[data-t]');if(t){S.t=t.dataset.t;render();return}
- const r=e.target.closest('[data-r]');if(r){const id=r.dataset.r;S.off.has(id)?S.off.delete(id):S.off.add(id);render();return}});
+ const r=e.target.closest('[data-r]');if(r){const id=r.dataset.r;
+  if(e.altKey||e.detail>1){solo(id);return}
+  if(!S.off.has(id)&&S.off.size===D.repos.length-1){S.off.clear();render();return}
+  S.off.has(id)?S.off.delete(id):S.off.add(id);render();return}
+ const a=e.target.closest('[data-ra]');if(a){e.preventDefault();if(a.getAttribute('aria-disabled')==='true')return;
+  S.off=a.dataset.ra==='all'?new Set():new Set(D.repos.map(r=>r.id));render();return}});
+function solo(id){S.off=new Set(D.repos.filter(r=>r.id!==id).map(r=>r.id));render()}
+document.addEventListener('dblclick',e=>{const r=e.target.closest('[data-r]');if(r){e.preventDefault();solo(r.dataset.r)}});
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&S.f==='all')openState.set(k,e.target.open)},true);
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();render()},120)});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
