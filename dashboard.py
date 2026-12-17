@@ -152,7 +152,8 @@ for repo in REPOS:
                            dele=p["deletions"]))
 
 open_prs.sort(key=lambda r: r["updated"], reverse=True)
-open_prs.sort(key=lambda r: (not r["attn"], r["kind"] != "bug"))  # stable: needs-action first, then bugs
+open_prs.sort(key=lambda r: not r["reply"])  # within one day: PRs with a new reply first
+open_prs.sort(key=lambda r: ts(r["opened"]).astimezone(PT).date(), reverse=True)  # newest opening day first
 merged.sort(key=lambda r: r["merged"], reverse=True)
 
 months = []
