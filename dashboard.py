@@ -20,13 +20,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NOTES_PATH = os.environ.get("NOTES", os.path.join(HERE, "notes.json"))
 NOTES = json.load(open(NOTES_PATH)) if os.path.exists(NOTES_PATH) else {}
 OUT = os.environ.get("OUT", "site")
-REPOS = ["ROCm/aiter", "ROCm/FlyDSL", "sgl-project/sglang", "sgl-project/sgl-amd-mono", "ROCm/mori",
-         "radixark/miles", "vllm-project/vllm"]
+REPOS = ["ROCm/aiter", "ROCm/FlyDSL", "sgl-project/sglang", "sgl-project/sgl-amd-mono", "radixark/miles"]
 ME = "Arist12"
 PERF_CAP = 4
 QUIET_DAYS = 21
 MERGED_DAYS = 30
-MERGED_MONTHS = 5  # merged PRs shown: this calendar month and the 4 before it (PT)
+HISTORY_MONTHS = 12  # merged PRs fetched: this calendar month and the 11 before it (PT), for the history timeline
+CHART_MONTHS = 3  # the per-month tile and the per-repo merged lists: this month and the 2 before it
 BOT_WORDS = ("bot", "github-actions", "copilot", "mintlify", "coderabbit")
 BOT_LOGINS = {"claude"}  # review apps whose login has no "bot"
 GATES = ("pr-gate",)  # sglang: red until a maintainer adds run-ci; its *-finish jobs follow
@@ -128,8 +128,16 @@ def base(b):
 
 
 open_prs, merged = [], []
-start_chart = datetime.date(*(lambda d: (d.year - (d.month <= MERGED_MONTHS - 1),
-                                          (d.month - MERGED_MONTHS) % 12 + 1))(now.astimezone(PT)), 1)
+def month_start(back):
+    """First day (PT) of the month `back` months before the current one."""
+    d = now.astimezone(PT).date()
+    y, m = d.year, d.month - back
+    while m <= 0:
+        y, m = y - 1, m + 12
+    return datetime.date(y, m, 1)
+
+
+start_hist = month_start(HISTORY_MONTHS - 1)
 for repo in REPOS:
     for p in graphql(OPEN_Q, f"is:pr is:open author:{ME} repo:{repo}")["nodes"]:
         note = NOTES.get(f"{repo}#{p['number']}", {})
@@ -145,7 +153,7 @@ for repo in REPOS:
         rec["attn"] = rec["reply"] or (not rec["draft"] and (rec["review"] == "CHANGES_REQUESTED" or rec["ci"] == "fail"
                                                              or rec["conflict"]))
         open_prs.append(rec)
-    for p in graphql(MERGED_Q, f"is:pr is:merged author:{ME} repo:{repo} merged:>={start_chart.isoformat()}")["nodes"]:
+    for p in graphql(MERGED_Q, f"is:pr is:merged author:{ME} repo:{repo} merged:>={start_hist.isoformat()}")["nodes"]:
         title, comp = clean(p["title"])
         merged.append(dict(repo=repo, num=p["number"], url=p["url"], title=title, comp=comp,
                            kind=kind(p["title"], NOTES.get(f"{repo}#{p['number']}", {})),
@@ -157,22 +165,24 @@ open_prs.sort(key=lambda r: (not r["attn"], r["kind"] != "bug"))  # stable: need
 merged.sort(key=lambda r: r["merged"], reverse=True)
 
 months = []
-d = start_chart
-while len(months) < MERGED_MONTHS:
+d = start_hist
+while len(months) < HISTORY_MONTHS:
     months.append((d.year, d.month))
     d = datetime.date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 per_month = collections.Counter()
 for r in merged:
     m = ts(r["merged"]).astimezone(PT)
     per_month[(m.year, m.month)] += 1
-chart = [dict(label=datetime.date(y, m, 1).strftime("%b"), full=datetime.date(y, m, 1).strftime("%B %Y"),
-              year=y, month=m, n=per_month[(y, m)]) for y, m in months]
+history = [dict(label=datetime.date(y, m, 1).strftime("%b"), full=datetime.date(y, m, 1).strftime("%B %Y"),
+                year=y, month=m, n=per_month[(y, m)]) for y, m in months]
+chart = history[-CHART_MONTHS:]
 cutoff = now - datetime.timedelta(days=MERGED_DAYS)
 data = dict(
     updated=now.isoformat(), updated_pt=now.astimezone(PT).strftime("%b %-d, %-I:%M %p PT"),
     me=ME, perf_cap=PERF_CAP, quiet_days=QUIET_DAYS, merged_days=MERGED_DAYS,
     repos=[dict(id=r.split("/")[1].lower(), org=r.split("/")[0], name=r.split("/")[1], full=r) for r in REPOS],
-    open=open_prs, merged=merged, merged_recent=sum(ts(r["merged"]) >= cutoff for r in merged), chart=chart)
+    open=open_prs, merged=merged, merged_recent=sum(ts(r["merged"]) >= cutoff for r in merged), chart=chart,
+    history=history)
 
 blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
 page = (open(os.path.join(HERE, "template.html")).read().replace("/*__DATA__*/null", blob)
