@@ -2,18 +2,18 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Upstream PRs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=EB+Garamond:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;
  --bg:#faf9f5;--surface:#ffffff;--sunk:#f3f1ea;--line:#e8e5da;--line-2:#d8d4c6;
- --ink:#1f1e1d;--ink-2:#5e5d59;--ink-3:#8f8c84;--accent:#d97757;--accent-soft:#f7e6dd;
+ --ink:#1f1e1d;--ink-2:#5e5d59;--ink-3:#8f8c84;--accent:#de7a36;--accent-soft:#fbeadc;
  --bug:#c4614a;--perf:#009485;--feature:#8e5fc4;--other:#a3a097;
  --ok:#2f7d4f;--ok-bg:#e9f3ec;--warn:#8a5a12;--warn-bg:#fbf1dd;--crit:#a3352a;--crit-bg:#fbe7e3;
  --info:#7a4a9e;--info-bg:#f1eaf7;--mute-bg:#efede6;--bar:#e4ddd0;--bar-hi:#cdbfa9;
  --shadow:0 1px 2px rgba(31,30,29,.04),0 10px 28px -14px rgba(31,30,29,.22)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;
  --bg:#1c1b19;--surface:#252421;--sunk:#201f1c;--line:#34322e;--line-2:#46443e;
- --ink:#f0eee6;--ink-2:#c3c0b5;--ink-3:#8f8c84;--accent:#e08a6c;--accent-soft:#3a2a23;
+ --ink:#f0eee6;--ink-2:#c3c0b5;--ink-3:#8f8c84;--accent:#e8904f;--accent-soft:#3b2a1e;
  --bug:#d9775f;--perf:#2bb3a2;--feature:#a988d6;--other:#7d7a72;
  --ok:#8fcfa4;--ok-bg:#24352a;--warn:#e7c07a;--warn-bg:#3a3020;--crit:#ef9a8c;--crit-bg:#3d2622;
  --info:#c9a6e6;--info-bg:#30273a;--mute-bg:#2d2c28;--bar:#3d3a34;--bar-hi:#55514a;
@@ -24,12 +24,29 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-u
  -webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:44px 28px 80px}
-h1{font:500 38px/1.1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:0}
-.mark{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:12px;
- transform:translateY(-5px)}
+h1{font:500 44px/1.05 'EB Garamond',Georgia,serif;letter-spacing:-.01em;margin:0}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+/* a candle clock: lit at each refresh, it burns down over the hour and goes out if no refresh comes.
+   Line drawing in the ink of the page; the flame is the one warm spot. Straight lines are square boxes. */
+.clock{display:flex;align-items:flex-end;gap:11px;--burn:0;cursor:default}
+.candle{position:relative;flex:none;width:9px;height:58px}
+.dish{position:absolute;bottom:1px;left:-3px;width:15px;height:5px}
+.dish::before{content:"";position:absolute;inset:0;border:1px solid var(--ink);border-top:0;border-radius:0 0 7.5px 7.5px/0 0 4px 4px}
+.dish::after{content:"";position:absolute;inset:0 0 -1px;background:linear-gradient(var(--ink),var(--ink)) 0 0/100% 1px no-repeat,
+ linear-gradient(var(--ink),var(--ink)) 50% 100%/7px 1px no-repeat}
+.wax{position:absolute;bottom:6px;left:1px;width:7px;height:calc(6px + (1 - var(--burn)) * 30px);border:1px solid var(--ink);
+ border-bottom:0;transition:height 1.2s ease}
+.wax::before{content:"";position:absolute;bottom:calc(100% + 1px);left:calc(50% - .5px);width:1px;height:3px;background:var(--ink)}
+.flame,.smoke{position:absolute;bottom:calc(100% + 2px);left:calc(50% - 4.5px);width:9px;height:13px;display:block;overflow:visible}
+.flame{fill:var(--accent);transform-origin:50% 90%;animation:flicker 3.4s ease-in-out infinite}
+.smoke{fill:none;stroke:var(--ink-3);stroke-width:1;stroke-linecap:round;opacity:0}
+.clock.out .flame{opacity:0;animation:none}.clock.out .smoke{opacity:1}
+@keyframes flicker{0%,100%{transform:none}30%{transform:scale(.94,1.05)}55%{transform:scale(1.03,.97)}80%{transform:scale(.97,1.03)}}
+.fig{margin:0;display:flex;flex-direction:column;font-size:12px;color:var(--ink-3);line-height:1.4}
+.fig .age{font:500 20px/1.1 'EB Garamond',Georgia,serif;color:var(--ink)}
 .sub{color:var(--ink-2);margin-top:10px}.sub b{font-weight:500;color:var(--ink)}
 /* tiles: the four views */
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr);gap:14px;margin:30px 0 22px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:14px;margin:30px 0 22px}
 .tile{all:unset;cursor:pointer;position:relative;background:var(--surface);border:1px solid var(--line);
  border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;justify-content:space-between;min-height:104px;
  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
@@ -39,13 +56,14 @@ h1{font:500 38px/1.1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin:0}
 .tile .val{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1}
 .tile .val small{font-size:13px;font-weight:400;color:var(--ink-3);margin-left:7px;letter-spacing:0}
 .tile[aria-selected=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.tile[aria-selected=true] .lbl::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.tile[aria-selected=true] .lbl::after{content:"";width:10px;height:10px;background:var(--accent);--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0c.4 3 2 4.6 5 5-3 .4-4.6 2-5 5-.4-3-2-4.6-5-5 3-.4 4.6-2 5-5z'/%3E%3C/svg%3E");
+ -webkit-mask:var(--star) center/contain no-repeat;mask:var(--star) center/contain no-repeat}
 .tile.hot{background:var(--warn-bg);border-color:transparent}
 .tile.hot[aria-selected=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .tile.chart{padding:12px 16px 8px}
 .mini{width:100%;height:80px;display:block;overflow:visible}
 .mini .b path{fill:var(--bar);transition:fill .15s}.mini .b.cur path{fill:var(--accent)}
-.mini .b:hover path{fill:var(--bar-hi)}.mini .b.cur:hover path{fill:#c4613f}.mini .hit{fill:transparent}
+.mini .b:hover path{fill:var(--bar-hi)}.mini .b.cur:hover path{fill:#c4662c}.mini .hit{fill:transparent}
 .mini text{font:11px Inter,sans-serif;fill:var(--ink-3);text-anchor:middle}
 /* control bar */
 .sentinel{height:1px}
@@ -97,7 +115,7 @@ details[open]>summary .chev{transform:rotate(45deg) translate(-2px,-2px)}
 .repo{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:16px;padding:18px 22px 10px;
  scroll-margin-top:70px}
 .repo-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-.repo-h h2{font:500 24px/1.2 Newsreader,Georgia,serif;margin:0;flex:1;min-width:180px}
+.repo-h h2{font:500 27px/1.15 'EB Garamond',Georgia,serif;margin:0;flex:1;min-width:180px}
 .repo-h .org{color:var(--ink-3);font-weight:400}
 .slots{display:inline-flex;gap:3px;align-items:center;color:var(--ink-3);font-size:12px}
 .slots i{width:14px;height:6px;border-radius:3px;background:var(--mute-bg);border:1px solid var(--line-2)}
@@ -141,22 +159,16 @@ details[open]>summary .chev{transform:rotate(45deg) translate(-2px,-2px)}
 .add{color:var(--ok)}.del{color:var(--crit)}
 .note{color:var(--ink-3);font-size:13px;margin:6px 4px 0}
 .none{text-align:center;color:var(--ink-3);padding:60px 0;font-size:15px}
-.none b{display:block;font:500 22px Newsreader,Georgia,serif;color:var(--ink-2);margin-bottom:6px}
+.none b{display:block;font:500 25px 'EB Garamond',Georgia,serif;color:var(--ink-2);margin-bottom:6px}
 .none.one{padding:36px 0;font-size:14px}.none .lnk{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px}
 .none .lnk:hover{color:var(--ink)}
 /* merged view */
 .tl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 22px 12px;margin-bottom:16px}
 .tl-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.tl-h h2{font:500 24px/1.2 Newsreader,Georgia,serif;margin:0}
+.tl-h h2{font:500 27px/1.15 'EB Garamond',Georgia,serif;margin:0}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:50%}
-.tl-sub{font-size:12px;color:var(--ink-3);margin-right:auto}
-.tl-row{display:flex;align-items:flex-start}
-.tl-labels{flex:0 0 120px;width:120px;display:block;overflow:visible}
-.tl-labels .lab{font:500 12.5px Inter,sans-serif;fill:var(--ink-2)}
-.tl-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;padding-bottom:4px}
-.tl-scroll.drag{cursor:grabbing;user-select:none}
-.lanes{display:block;overflow:visible;max-width:none}
+.lanes{width:100%;display:block;overflow:visible}
 .lanes .ln{stroke:var(--line);stroke-width:1}
 .lanes .lab{font:500 12.5px Inter,sans-serif;fill:var(--ink-2)}
 .lanes .tick{font:11px Inter,sans-serif;fill:var(--ink-3);text-anchor:middle}
@@ -179,14 +191,17 @@ details[open]>summary .chev{transform:rotate(45deg) translate(-2px,-2px)}
 #tip.on{opacity:1;transform:none}#tip b{font-weight:600}
 footer{color:var(--ink-3);font-size:12px;margin-top:28px;text-align:center}
 footer a{color:inherit}footer kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font:11px Inter,sans-serif}
-@media (max-width:900px){.wrap{padding:28px 14px 60px}.tiles{grid-template-columns:repeat(2,1fr)}.tile.chart{grid-column:1/-1}
+@media (max-width:900px){.wrap{padding:28px 14px 60px}.tiles{grid-template-columns:repeat(3,1fr)}.tile.chart{grid-column:1/-1}
  .search{max-width:none}.repos{margin-left:0}.mrow,.mrow.norepo{grid-template-columns:50px 1fr auto}.mrow .tag,.mrow .mrepo{display:none}
  .repo,.tl{padding:16px 14px 8px}.grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head>
 <body><div class="wrap">
-<header><h1><span class="mark"></span>Upstream PRs</h1>
-<div class="sub" id="sub"></div></header>
+<header class="hd"><div><h1>Upstream PRs</h1><div class="sub" id="sub"></div></div>
+<div class="clock" id="clock"><span class="candle" aria-hidden="true"><span class="wax"><svg class="smoke" viewBox="0 0 9 13"><path
+ d="M4.5 12.4C3 10.6 6 9.2 4.5 7.2 3.3 5.6 5.5 4.4 4.7 2.4"/></svg><svg class="flame" viewBox="0 0 9 13"><path
+ d="M5 .5c.2 2.7 2.6 4.4 2.6 7.9a3.1 3.1 0 0 1-6.2 0c0-2.2 1.2-3.3 2.2-4.8C4.3 2.5 4.8 1.6 5 .5z"/></svg></span><span class="dish"></span></span>
+ <p class="fig"><span class="age" id="age"></span><span id="when"></span></p></div></header>
 <div class="tiles" role="tablist" id="tiles"></div>
 <div class="sentinel" id="sentinel"></div>
 <div class="bar" id="bar">
@@ -196,7 +211,7 @@ footer a{color:inherit}footer kbd{border:1px solid var(--line);border-radius:4px
  <div class="repos" id="repos" aria-label="Repositories shown"></div>
 </div>
 <main id="main"></main>
-<footer>Refreshed hourly from the GitHub API · keys: <kbd>1</kbd>–<kbd>4</kbd> focus, <kbd>0</kbd> all, <kbd>/</kbd> search ·
+<footer>Refreshed every 30 minutes from the GitHub API · keys: <kbd>1</kbd>–<kbd>3</kbd> focus, <kbd>0</kbd> all, <kbd>/</kbd> search ·
  <a href="https://github.com/Arist12/pr-dashboard">source</a></footer>
 </div>
 <div id="tip"></div>

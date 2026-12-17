@@ -7,12 +7,11 @@ const ago=iso=>{const h=(NOW-new Date(iso))/36e5;return h<1?'just now':h<48?Math
 const REPO=Object.fromEntries(D.repos.map(r=>[r.full,r]));
 const CI={pass:'CI passing',fail:'CI failing',running:'CI running',gated:'CI waits for run-ci',none:'no CI'};
 const RECENT=NOW-D.merged_days*864e5, MONTHS=D.chart.length;
-const CHART_START=new Date(Date.UTC(+D.chart[0].year,+D.chart[0].month-1,1));
 // focus: 'all' shows every group per repo; a tile narrows every repo to one group
 const FOCUS=[
  {id:'review',label:'In review',key:'1',items:r=>D.open.filter(p=>p.repo===r)},
  {id:'attn',label:'Needs action',key:'2',items:r=>D.open.filter(p=>p.repo===r&&p.attn)},
- {id:'merged',label:'Merged',key:'3',items:r=>D.merged.filter(p=>p.repo===r&&new Date(p.merged)>=CHART_START)}];
+ {id:'merged',label:'Merged',key:'3',items:r=>D.merged.filter(p=>p.repo===r)}];
 const F=Object.fromEntries(FOCUS.map(f=>[f.id,f]));
 const GROUPS_ALL=['review','merged'];
 const KINDS=['bug','perf','feature','other'].filter(k=>D.open.some(p=>p.kind===k)||D.merged.some(p=>p.kind===k));
@@ -40,7 +39,7 @@ function tiles(){
    <text x="${x+bw/2}" y="${H-3}">${c.label}</text></g>`}).join('');
  $('#tiles').innerHTML=t('review','In review',n('review'))+t('attn','Needs action',attn)
   +t('merged',`Merged, last ${D.merged_days} days`,D.merged_recent)
-  +`<button class="tile chart" data-f="merged" aria-label="Merged per month: open the merged history" title="Open the merged history (last 12 months)"><span class="lbl">Merged per month</span>
+  +`<button class="tile chart" data-f="merged" aria-label="Merged per month: open the merged timeline"><span class="lbl">Merged per month</span>
    <svg class="mini" viewBox="0 0 ${W} ${H}">${bars}</svg></button>`}
 
 function controls(){
@@ -96,35 +95,23 @@ function repoSection(r){
 function timeline(){
  const all=D.merged.filter(p=>lit(REPO[p.repo])),lanes=D.repos.filter(r=>lit(r)&&all.some(p=>p.repo===r.full));
  if(!all.length)return '';
- const h0=D.history[0],start=new Date(Date.UTC(+h0.year,+h0.month-1,1)),end=new Date(+NOW+3*864e5);
- const PM=118,W=Math.round(PM*(end-start)/(30.44*864e5))+24,LH=40,top=26,H=top+lanes.length*LH+8,X=d=>12+(W-24)*(d-start)/(end-start);
+ const c0=D.chart[0],start=new Date(Date.UTC(+c0.year,+c0.month-1,1)),end=new Date(+NOW+3*864e5);
+ const L=130,W=1000,LH=40,top=26,H=top+lanes.length*LH+8,X=d=>L+(W-L-12)*(d-start)/(end-start);
  let svg=`<rect class="band" x="${X(RECENT)}" y="${top-6}" width="${X(NOW)-X(RECENT)}" height="${lanes.length*LH+6}" rx="6"/>
-  <text class="bandl" x="${(X(RECENT)+X(NOW))/2}" y="${top-11}">last ${D.merged_days} days</text>`,labs='';
+  <text class="bandl" x="${(X(RECENT)+X(NOW))/2}" y="${top-11}">last ${D.merged_days} days</text>`;
  for(let m=new Date(start);m<end;m=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))){const x=X(m),
-  nx=Math.min(X(new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))),X(end)),jan=m.getUTCMonth()===0;
+  nx=Math.min(X(new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))),X(end));
   svg+=`<line class="gl" x1="${x}" x2="${x}" y1="${top-4}" y2="${H-6}"/><text class="tick" x="${(x+nx)/2}" y="${H+10}">${
-   m.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}${jan?` ${m.getUTCFullYear()}`:''}</text>`}
- lanes.forEach((r,li)=>{const y=top+li*LH+LH/2;svg+=`<line class="ln" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`;
-  labs+=`<text class="lab" x="0" y="${y+4}">${r.name}</text>`;let last=-99,flip=0;
+   m.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}</text>`}
+ lanes.forEach((r,li)=>{const y=top+li*LH+LH/2;svg+=`<line class="ln" x1="${L}" x2="${W-6}" y1="${y}" y2="${y}"/>
+  <text class="lab" x="0" y="${y+4}">${r.name}</text>`;let last=-99,flip=0;
   all.filter(p=>p.repo===r.full).sort((a,b)=>new Date(a.merged)-new Date(b.merged)).forEach(p=>{const x=X(new Date(p.merged));
    let dy=0;if(x-last<12){flip=(flip+1)%3;dy=[0,-9,9][flip]}else flip=0;last=x;
    svg+=`<a href="${esc(p.url)}" target="_blank" rel="noopener"><circle class="dot k-${p.kind}${match(p)?'':' dim'}" cx="${x}" cy="${y+dy}" r="6"
     data-tip="<b>${esc(r.name)} #${p.num}</b> · ${md(p.merged)}<br>${esc(p.title)}"/></a>`})});
- const n=all.length;
- return `<section class="tl"><div class="tl-h"><h2>Merged history</h2><span class="tl-sub">${n} merged in the last ${D.history.length} months · drag to scroll</span><div class="legend">${
+ return `<section class="tl"><div class="tl-h"><h2>Merged, last ${MONTHS} months</h2><div class="legend">${
   KINDS.map(k=>`<span><i style="background:var(--${k})"></i>${k}</span>`).join('')}</div></div>
-  <div class="tl-row"><svg class="tl-labels" viewBox="0 -4 120 ${H+18}" style="height:${H+22}px" aria-hidden="true">${labs}</svg>
-  <div class="tl-scroll" id="tlscroll"><svg class="lanes" viewBox="0 -4 ${W} ${H+18}" style="width:${W}px;height:${H+22}px" role="img"
-   aria-label="Merged PRs by repository over the last ${D.history.length} months">${svg}</svg></div></div></section>`}
-
-function wireTimeline(){const sc=$('#tlscroll');if(!sc)return;sc.scrollLeft=sc.scrollWidth;
- let down=false,moved=false,x0=0,l0=0;
- sc.addEventListener('pointerdown',e=>{if(e.button!==0)return;down=true;moved=false;x0=e.clientX;l0=sc.scrollLeft});
- sc.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-x0;if(!moved&&Math.abs(dx)>5){moved=true;sc.classList.add('drag')}
-  if(moved){sc.scrollLeft=l0-dx;tip.classList.remove('on')}});
- const up=()=>{down=false;setTimeout(()=>sc.classList.remove('drag'),0)};
- sc.addEventListener('pointerup',up);sc.addEventListener('pointerleave',up);
- sc.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true)}
+  <svg class="lanes" viewBox="0 -4 ${W} ${H+18}" role="img" aria-label="Merged PRs by repository over time">${svg}</svg></section>`}
 
 function render(push){
  I=0;tiles();controls();
@@ -133,7 +120,7 @@ function render(push){
  html+=secs||(S.off.size===D.repos.length?`<div class="none one">No repos selected · <a class="lnk" href="#" data-ra="all">Show all</a></div>`
   :`<div class="none"><b>${S.f==='attn'&&!S.q&&S.t==='all'?'Nothing needs action':'Nothing to show'}</b>${
   S.f==='attn'&&!S.q&&S.t==='all'?'No replies due, no failing CI, no conflicts.':'Try another filter or clear the search.'}</div>`);
- $('#main').innerHTML=html;wireTimeline();writeHash(push)}
+ $('#main').innerHTML=html;writeHash(push)}
 
 function setFocus(f){S.f=(S.f===f&&f!=='all')?'all':f;render(true);
  const top=$('#sentinel').offsetTop;if(window.scrollY>top)window.scrollTo({top,behavior:'smooth'})}
@@ -163,5 +150,12 @@ document.addEventListener('mousemove',e=>{if(!tip.classList.contains('on'))retur
 document.addEventListener('scroll',()=>tip.classList.remove('on'),{passive:true});
 new IntersectionObserver(([en])=>$('#bar').classList.toggle('stuck',!en.isIntersecting)).observe($('#sentinel'));
 window.addEventListener('popstate',()=>{readHash();render()});
-$('#sub').innerHTML=`by <b>${D.me}</b> · updated ${D.updated_pt}`;
+$('#sub').innerHTML=`by <b>${D.me}</b>`;
+// the candle: full at a refresh, a stub after an hour, out (with a thread of smoke) once the page is older than that
+function clock(){const age=(Date.now()-new Date(D.updated))/6e4,el=$('#clock');
+ el.style.setProperty('--burn',Math.min(1,Math.max(0,age/60)).toFixed(3));el.classList.toggle('out',age>60);
+ $('#age').textContent=age<1?'just now':age<60?`${Math.floor(age)} min ago`:age<48*60?`${Math.floor(age/60)} h ago`:`${Math.floor(age/1440)} days ago`;
+ $('#when').textContent=`refreshed ${D.updated_pt}`;
+ el.dataset.tip=age>60?'No refresh for over an hour':'Refreshed every 30 min; the candle burns down until the next one'}
+clock();setInterval(clock,60e3);
 readHash();render();
