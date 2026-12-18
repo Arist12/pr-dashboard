@@ -77,10 +77,7 @@ const body=(gid,items)=>gid==='merged'?`<div class="mlist">${items.map(p=>mrow(p
  :`<div class="grid">${items.map(card).join('')}</div>`;
 
 function repoSection(r){
- const perf=D.open.filter(p=>p.repo===r.full&&p.kind==='perf').length;
- const meter=(S.f==='all'||S.f==='review')&&perf?`<span class="slots" title="perf PRs in review: ${perf} of ${D.perf_cap}">${
-  Array.from({length:D.perf_cap},(_,k)=>`<i class="${k<perf?'on':''}"></i>`).join('')}<em>perf ${perf}/${D.perf_cap}</em></span>`:'';
- const head=`<div class="repo-h"><h2><span class="org">${r.org} /</span> ${r.name}</h2>${meter}</div>`;
+ const head=`<div class="repo-h"><h2><span class="org">${r.org} /</span> ${r.name}</h2></div>`;
  const gids=S.f==='all'?GROUPS_ALL:[S.f];
  let html='',total=0;
  for(const gid of gids){const items=F[gid].items(r.full).filter(match);total+=items.length;if(!items.length)continue;
